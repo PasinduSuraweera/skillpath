@@ -6,18 +6,16 @@ import type { AIField, TechBlock } from './api/types'
 export interface TechAreaText {
   title: string
   hint: string
-  /** false for SOTags: the survey has no "I don't use any" gate for it */
-  hasNone: boolean
 }
 
 export const TECH_AREAS: Record<TechBlock, TechAreaText> = {
-  Language: { title: 'Programming languages', hint: 'Programming, scripting and markup languages', hasNone: true },
-  Database: { title: 'Databases', hint: 'Database environments and data stores', hasNone: true },
-  Platform: { title: 'Cloud and dev platforms', hint: 'Cloud providers, containers, package managers and build tools', hasNone: true },
-  Webframe: { title: 'Web frameworks', hint: 'Web frameworks and web technologies', hasNone: true },
-  DevEnvs: { title: 'Editors and IDEs', hint: 'Code editors and development environments', hasNone: true },
-  AIModels: { title: 'AI models', hint: 'Large language models you used for development work', hasNone: true },
-  SOTags: { title: 'Newer tools and topics', hint: 'Stack Overflow tags for tools and topics new in 2025', hasNone: false },
+  Language: { title: 'Programming languages', hint: 'Programming, scripting and markup languages' },
+  Database: { title: 'Databases', hint: 'Database environments and data stores' },
+  Platform: { title: 'Cloud and dev platforms', hint: 'Cloud providers, containers, package managers and build tools' },
+  Webframe: { title: 'Web frameworks', hint: 'Web frameworks and web technologies' },
+  DevEnvs: { title: 'Editors and IDEs', hint: 'Code editors and development environments' },
+  AIModels: { title: 'AI models', hint: 'Large language models you used for development work' },
+  SOTags: { title: 'Newer tools and topics', hint: 'Stack Overflow tags for tools and topics new in 2025' },
 }
 
 export const HAVE_LABEL = 'Used for extensive work in the past year'

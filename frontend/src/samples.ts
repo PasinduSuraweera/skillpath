@@ -1,5 +1,7 @@
 // Example profiles for the "Try an example" buttons (demo and manual testing).
 // Every value comes from GET /api/options; each one was checked against the API.
+// Every question is required, so each example answers all of them (form.test.ts checks this).
+// "Newer tools" is none throughout: the model reads that exactly like the old empty answer.
 import type { Profile } from './api/types'
 
 export interface Sample {
@@ -30,6 +32,7 @@ export const SAMPLES: Sample[] = [
         Webframe: { have: ['React', 'Node.js', 'Express', 'Spring Boot'], want: ['Next.js'] },
         DevEnvs: { have: ['Visual Studio Code', 'IntelliJ IDEA'], want: [] },
         AIModels: { have: ['openAI GPT (chatbot models)', 'Gemini (Flash general purpose models)'], want: [] },
+        SOTags: { none: true },
       },
       ai: { AISelect: 'Yes, I use AI tools daily', AIAgents: 'No, but I plan to', AIAcc: 'Somewhat trust', AISent: 'Favorable' },
     },
@@ -51,6 +54,7 @@ export const SAMPLES: Sample[] = [
         Webframe: { none: true },
         DevEnvs: { have: ['Jupyter Notebook/JupyterLab', 'Visual Studio Code', 'PyCharm'], want: [] },
         AIModels: { have: ['openAI GPT (chatbot models)', 'Meta Llama (all models)'], want: [] },
+        SOTags: { none: true },
       },
       ai: {
         AISelect: 'Yes, I use AI tools weekly',
@@ -77,6 +81,7 @@ export const SAMPLES: Sample[] = [
         Webframe: { have: ['React', 'Node.js'], want: [] },
         DevEnvs: { have: ['Android Studio', 'Visual Studio Code'], want: [] },
         AIModels: { have: ['Anthropic: Claude Sonnet'], want: [] },
+        SOTags: { none: true },
       },
       ai: {
         AISelect: 'Yes, I use AI tools daily',
@@ -89,7 +94,7 @@ export const SAMPLES: Sample[] = [
   {
     id: 'switcher',
     name: 'Career switcher',
-    summary: 'New to coding (1 year), only Python, relies heavily on AI assistants. Few answers, so expect a broad result.',
+    summary: 'New to coding (1 year): Python in Jupyter, a little SQLite, no web work; relies heavily on AI assistants.',
     profile: {
       country: 'United Kingdom of Great Britain and Northern Ireland',
       years_code: 1,
@@ -98,7 +103,12 @@ export const SAMPLES: Sample[] = [
       learn_code_ai: LEARNED_AI_FOR_CAREER,
       tech: {
         Language: { have: ['Python'], want: ['JavaScript'] },
+        Database: { have: ['SQLite'], want: ['PostgreSQL'] },
+        Platform: { have: ['Pip'], want: [] },
+        Webframe: { none: true },
+        DevEnvs: { have: ['Jupyter Notebook/JupyterLab', 'Visual Studio Code'], want: [] },
         AIModels: { have: ['openAI GPT (chatbot models)', 'Anthropic: Claude Sonnet'], want: [] },
+        SOTags: { none: true },
       },
       ai: {
         AISelect: 'Yes, I use AI tools daily',

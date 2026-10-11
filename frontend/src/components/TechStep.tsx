@@ -20,8 +20,8 @@ export default function TechStep({ form, setForm, options, errors }: Props) {
       <Grid size={12} sx={{ mb: 1 }}>
         <StepHeading title="Technologies">
           Technologies are the strongest signal for the model. For each area, pick what you have done extensive work
-          with in the past year and what you want to work with next year. Tick “I don’t use any” if the area does not
-          apply to you; leave it empty if you prefer not to answer.
+          with in the past year and what you want to work with next year. Every area needs an answer: tick “I don’t use
+          any of these” if the area does not apply to you.
         </StepHeading>
       </Grid>
       {errors.tech && (

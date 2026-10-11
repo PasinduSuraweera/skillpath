@@ -32,7 +32,7 @@ import { panel } from './design/surfaces'
 import { RADIUS, glass, glassEdge, mergeStyles, shadow } from './design/tokens'
 import { MAX_EXPLORATIONS } from './explorations'
 import type { Exploration } from './explorations'
-import { describeChanges, emptyForm, fromProfile, serverErrors, stepOf, stepProgress, toProfile, validate, withTechnology } from './form'
+import { describeChanges, emptyForm, errorsBefore, fromProfile, refreshErrors, serverErrors, stepOf, stepProgress, toProfile, validate, withTechnology } from './form'
 import type { Errors, FormState } from './form'
 import { pct } from './format'
 import { DURATION, OPENING, OPENING_REDUCED, isLeaving, makeRoom, useDelayedFlag } from './motion'
@@ -180,17 +180,42 @@ export default function App() {
     if (focus) focusNext.current = focus === true ? (s === RESULTS ? 'results-title' : 'step-title') : focus
   }
 
+  /** Show these errors: open the first step that has one, with focus on its first unanswered or invalid question. */
+  const showErrors = (found: Errors) => {
+    goTo(Math.min(...Object.keys(found).map(stepOf)))
+    focusNext.current = 'invalid'
+  }
+
+  /**
+   * A questionnaire step from Next or the rail. Every question is required, so moving forward
+   * needs every step before the target answered; going back is always allowed.
+   */
+  const goToStep = (s: number) => {
+    if (options && s > step) {
+      const blocking = errorsBefore(validate(form, options), s)
+      if (Object.keys(blocking).length) {
+        setErrors((e) => ({ ...e, ...blocking }))
+        return showErrors(blocking)
+      }
+    }
+    goTo(s)
+  }
+
+  // answering a highlighted question clears its message straight away (adjusted while rendering,
+  // when the answers change, so the stale message is never painted)
+  const [checkedForm, setCheckedForm] = useState(form)
+  if (checkedForm !== form) {
+    setCheckedForm(form)
+    if (options && Object.keys(errors).length) setErrors(refreshErrors(errors, form, options))
+  }
+
   /** Validate, call the API, keep the previous result for the what-if comparison, and log the run. */
   async function run(answers: FormState, how: { tech?: string; from?: number } = {}) {
     if (!options || busyRef.current) return
     const clientErrors = validate(answers, options)
     setErrors(clientErrors)
     setApiError(null)
-    if (Object.keys(clientErrors).length) {
-      goTo(Math.min(...Object.keys(clientErrors).map(stepOf)))
-      focusNext.current = 'invalid'
-      return
-    }
+    if (Object.keys(clientErrors).length) return showErrors(clientErrors)
     busyRef.current = true
     setToast(null) // the "example loaded" hint has done its job
     setBusy(true)
@@ -224,8 +249,7 @@ export default function App() {
         const mapped = serverErrors(e.fields)
         setErrors(mapped)
         setApiError(e.message)
-        goTo(Math.min(...Object.keys(mapped).map(stepOf)))
-        focusNext.current = 'invalid'
+        showErrors(mapped)
       } else {
         setApiError((e as Error).message)
       }
@@ -403,7 +427,9 @@ export default function App() {
                 errorCount > 0 &&
                 step < RESULTS && (
                   <m.div key="fix-answers" className="no-print" {...(reduce ? OPENING_REDUCED : OPENING)}>
-                    <Alert severity="warning">Please fix the highlighted {errorCount === 1 ? 'answer' : `${errorCount} answers`}.</Alert>
+                    <Alert severity="warning">
+                      Every question needs a valid answer. Please complete the highlighted {errorCount === 1 ? 'question' : `${errorCount} questions`}.
+                    </Alert>
                   </m.div>
                 )
               )}
@@ -423,7 +449,7 @@ export default function App() {
                 pending={busy}
                 slow={showSlow}
                 alertOpen={alertOpen}
-                onGo={(i) => goTo(i)}
+                onGo={goToStep}
                 onSubmit={() => void run(form)}
                 onClear={restart}
               />

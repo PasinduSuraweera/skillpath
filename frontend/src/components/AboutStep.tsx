@@ -30,8 +30,8 @@ export default function AboutStep({ form, setForm, options, errors }: Props) {
     <Grid container spacing={3}>
       <Grid size={12}>
         <StepHeading title="About you">
-          Every question is optional, just like in the survey. Skipped questions are treated as unknown, but the more
-          you answer, the more personal the result.
+          Every question is required: answer all three steps to get your recommendations, so the result is built on
+          your whole profile.
         </StepHeading>
       </Grid>
 
@@ -57,6 +57,7 @@ export default function AboutStep({ form, setForm, options, errors }: Props) {
           renderInput={(params) => (
             <TextField
               {...params}
+              required
               label="Country you live in"
               error={!!errors.country}
               helperText={
@@ -72,15 +73,13 @@ export default function AboutStep({ form, setForm, options, errors }: Props) {
         <TextField
           select
           fullWidth
+          required
           label="Highest level of formal education"
           value={form.ed_level}
           onChange={(e) => setForm((f) => ({ ...f, ed_level: e.target.value }))}
           error={!!errors.ed_level}
           helperText={errors.ed_level ?? 'Completed level. Choose “Some college/university” if you are still studying.'}
         >
-          <MenuItem value="">
-            <em>Prefer not to say</em>
-          </MenuItem>
           {options.ed_level.map((e) => (
             <MenuItem key={e} value={e}>
               {e}
@@ -92,6 +91,7 @@ export default function AboutStep({ form, setForm, options, errors }: Props) {
       <Grid size={{ xs: 12, md: 6 }}>
         <TextField
           fullWidth
+          required
           type="number"
           label="Years coding (including education)"
           value={form.years_code}
@@ -105,15 +105,13 @@ export default function AboutStep({ form, setForm, options, errors }: Props) {
       <Grid size={{ xs: 12, md: 6 }}>
         <TextField
           fullWidth
+          required
           type="number"
           label="Years of professional work experience"
           value={form.work_exp}
           onChange={(e) => setForm((f) => ({ ...f, work_exp: e.target.value }))}
           error={!!errors.work_exp}
-          helperText={
-            errors.work_exp ??
-            'Years working in a job. Students: 0. Left blank, it counts as 0 when years coding is filled in (as in the survey).'
-          }
+          helperText={errors.work_exp ?? 'Years working in a job. Students and anyone not working yet: 0.'}
           slotProps={{ htmlInput: { min: 0, max, step: 1, inputMode: 'numeric' } }}
         />
       </Grid>

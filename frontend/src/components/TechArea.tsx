@@ -115,7 +115,7 @@ export default function TechArea({ block, value, choices, error, onChange }: Pro
               icon={answered ? <Check className={touched ? 'sp-pop' : undefined} /> : undefined}
               sx={{ fontVariantNumeric: 'tabular-nums', mt: 0.75 }}
             >
-              {value.none ? 'None' : answered ? `${value.have.length} used · ${value.want.length} wanted` : 'Skipped'}
+              {value.none ? 'None' : answered ? `${value.have.length} used · ${value.want.length} wanted` : 'Not answered yet'}
             </Pill>
           </Box>
         </Stack>
@@ -172,12 +172,12 @@ export default function TechArea({ block, value, choices, error, onChange }: Pro
           </Stack>
         )}
         {picker('want', WANT_LABEL)}
-        {area.hasNone && (
-          <FormControlLabel
-            control={<Checkbox size="small" checked={value.none} onChange={(e) => change(e.target.checked ? { have: [], want: [], none: true } : { ...value, none: false })} />}
-            label={<Typography variant="body2">I don’t use any of these</Typography>}
-          />
-        )}
+        {/* every area needs an answer, so each one offers "none". The survey has no such gate for
+            SOTags: there the model reads it exactly like an empty selection */}
+        <FormControlLabel
+          control={<Checkbox size="small" checked={value.none} onChange={(e) => change(e.target.checked ? { have: [], want: [], none: true } : { ...value, none: false })} />}
+          label={<Typography variant="body2">I don’t use any of these</Typography>}
+        />
         {error && (
           <FormHelperText error className="sp-fade">
             {error}

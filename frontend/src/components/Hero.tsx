@@ -193,7 +193,7 @@ export default function Hero({ options, intro, onPick, onRun, onStart, onTour, d
                   Build my profile
                 </Button>
                 <Typography variant="body2" color="text.secondary">
-                  Three steps · every question is optional
+                  Three steps · answer every question
                 </Typography>
               </Stack>
             </Enter>

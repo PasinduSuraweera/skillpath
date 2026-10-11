@@ -71,12 +71,15 @@ single answer.
 
 ### Questionnaire
 
-- **Three optional steps:**
+- **Three steps, every question required:**
   - *About you:* country, education, years coding, years of work.
   - *Technologies:* 7 areas, each with "used", "want to learn" and "I don't use any".
   - *AI usage:* 5 questions.
 
-  A skipped question counts as "unknown", as it did in the survey.
+  All 16 questions must be answered before recommendations are requested: Next only moves on once the
+  current step is complete, and "Get recommendations" appears on the last step (or on any step once
+  everything is answered). Each technology area offers "I don't use any of these". The API itself
+  still accepts skipped fields as "unknown", as in the survey.
 - **Answer options come from the API** (`GET /api/options`), so the form only offers values the model was trained on.
 - **Two layers of validation:**
   - The browser checks the same rules as the API.

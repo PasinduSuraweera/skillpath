@@ -1,6 +1,5 @@
 import Check from '@mui/icons-material/Check'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import FormHelperText from '@mui/material/FormHelperText'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
@@ -27,7 +26,7 @@ interface Props {
  * One survey question as a set of answer cards: every choice is visible at once
  * (no dropdown to open), and choosing is a single click or tap. Built on native
  * radio buttons, so arrow keys move between choices and screen readers announce
- * a radio group. All questions are optional, so an answer can be cleared again.
+ * a radio group. Every question is required, so an answer can be changed but not cleared.
  */
 export default function ChoiceCards({ question, number, value, choices, error, onChange, minWidth = 170 }: Props) {
   const name = useId()
@@ -73,14 +72,6 @@ export default function ChoiceCards({ question, number, value, choices, error, o
         <Typography component="h3" id={legendId} variant="subtitle1" sx={{ flexGrow: 1, minWidth: 0 }}>
           {question}
         </Typography>
-        {/* fixed-width slot, so the question text does not reflow when it appears */}
-        <Box sx={{ flexShrink: 0, minWidth: 56, textAlign: 'right' }}>
-          {value && (
-            <Button size="small" color="inherit" onClick={() => choose('')} className="sp-fade" aria-label={`Clear the answer to “${question}”`} sx={{ color: 'text.secondary', minHeight: 28 }}>
-              Clear
-            </Button>
-          )}
-        </Box>
       </Stack>
 
       {/* layoutRoot: the highlight moves relative to this grid, so it never trails behind when
@@ -90,6 +81,7 @@ export default function ChoiceCards({ question, number, value, choices, error, o
         layoutRoot
         role="radiogroup"
         aria-labelledby={legendId}
+        aria-required="true"
         aria-describedby={error ? `${name}-error` : undefined}
         aria-invalid={error ? true : undefined}
         sx={{

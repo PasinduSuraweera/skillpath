@@ -22,7 +22,7 @@ export default function AIStep({ form, setForm, options, errors }: Props) {
     <Stack spacing={4}>
       <StepHeading title="AI in your work">
         How you use and feel about AI tools. People in different roles answered these very differently in 2025, so they
-        help the model. Each question is optional.
+        help the model. Please answer every question.
       </StepHeading>
       {AI_FIELDS.map((f, i) => (
         <ChoiceCards

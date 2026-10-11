@@ -1,8 +1,9 @@
 // Form state, its conversion to the API profile, and validation.
 //
-// Every question is optional, exactly like the survey: a skipped question is
-// sent as "unknown" and the model handles it the way it handled skipped
-// questions in training. The client checks mirror app/schemas.py so most
+// Every question in the app is required: recommendations are only requested
+// once the whole questionnaire is answered. (The API itself still accepts
+// skipped fields as "unknown", the way the model handled skipped survey
+// questions in training.) The value checks mirror app/schemas.py so most
 // mistakes are caught before the request; the server stays the authority and
 // its 422 field errors are mapped back onto the same fields.
 import { AI_FIELDS, TECH_BLOCKS } from './api/types'
@@ -17,7 +18,7 @@ export interface TechState {
 
 export interface FormState {
   country: string | null
-  years_code: string // text inputs; '' means skipped
+  years_code: string // text inputs; '' means not answered yet
   work_exp: string
   ed_level: string
   learn_code_ai: string
@@ -77,35 +78,57 @@ export function fromProfile(p: Profile): FormState {
   return form
 }
 
-function checkYears(value: string, max: number, what: string): string | null {
-  if (value.trim() === '') return null
+function checkYears(value: string, max: number, what: string, missing: string): string | null {
+  if (value.trim() === '') return missing
   const n = Number(value)
   if (!Number.isInteger(n)) return `Enter ${what} as a whole number of years.`
   if (n < 0 || n > max) return `Enter a number from 0 to ${max}.`
   return null
 }
 
-/** Client-side checks, mirroring app/schemas.py. Empty result = valid. */
+const CHOOSE_AN_ANSWER = 'Choose an answer to continue.'
+const CHOOSE_TECH ='Select at least one technology, or tick “I don’t use any of these”.'
+
+/** Client-side checks: every question answered, and values that mirror app/schemas.py. Empty result = valid. */
 export function validate(form: FormState, options: Options): Errors {
   const errors: Errors = {}
   const max = options.limits.years_max
-  const yc = checkYears(form.years_code, max, 'years coding')
+  const yc = checkYears(form.years_code, max, 'years coding', 'Enter how many years you have been coding (0 if you are just starting).')
   if (yc) errors.years_code = yc
-  const we = checkYears(form.work_exp, max, 'years of professional work')
+  const we = checkYears(form.work_exp, max, 'years of professional work', 'Enter your years of professional work (0 if you have not worked yet).')
   if (we) errors.work_exp = we
-  if (form.country && !options.countries.some((c) => c.Country === form.country)) {
-    errors.country = 'Choose a country from the list.'
-  }
+  if (!form.country) errors.country = 'Choose the country you live in.'
+  else if (!options.countries.some((c) => c.Country === form.country)) errors.country = 'Choose a country from the list.'
+  if (!form.ed_level) errors.ed_level = 'Choose your highest level of education.'
   for (const b of TECH_BLOCKS) {
     const t = form.tech[b]
     const limit = STRAIGHTLINE_SHARE * options.tech[b].length
-    if (t.have.length >= limit) {
+    if (!t.none && !t.have.length && !t.want.length) {
+      errors[`tech.${b}`] = CHOOSE_TECH
+    } else if (t.have.length >= limit) {
       errors[`tech.${b}`] =
         `You selected ${t.have.length} of ${options.tech[b].length}. ` +
         'Select only what you used for extensive work in the past year.'
     }
   }
+  for (const f of AI_FIELDS) if (!form.ai[f]) errors[`ai.${f}`] = CHOOSE_AN_ANSWER
+  if (!form.learn_code_ai) errors.learn_code_ai = CHOOSE_AN_ANSWER
   return errors
+}
+
+/** The errors that stop the visitor from moving past the steps before `step`. */
+export function errorsBefore(errors: Errors, step: number): Errors {
+  return Object.fromEntries(Object.entries(errors).filter(([key]) => stepOf(key) < step))
+}
+
+/**
+ * Errors already shown, brought up to date after an edit: an answered or corrected question
+ * loses its message, one that is still wrong gets the current message. Nothing new is added,
+ * so a question only turns red after the visitor tried to move on without it.
+ */
+export function refreshErrors(shown: Errors, form: FormState, options: Options): Errors {
+  const now = validate(form, options)
+  return Object.fromEntries(Object.keys(shown).flatMap((key) => (now[key] ? [[key, now[key]]] : [])))
 }
 
 /** Map the API's 422 field list onto form keys. Technology errors arrive as

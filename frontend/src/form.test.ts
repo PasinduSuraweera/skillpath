@@ -7,7 +7,9 @@ import type { Options } from './api/types'
 import {
   describeChanges,
   emptyForm,
+  errorsBefore,
   fromProfile,
+  refreshErrors,
   serverErrors,
   stepOf,
   stepProgress,
@@ -60,8 +62,53 @@ describe('toProfile / fromProfile', () => {
 })
 
 describe('validate', () => {
-  it('accepts an empty form: every question is optional', () => {
-    expect(validate(emptyForm(), options)).toEqual({})
+  // a fully answered form: every question is required
+  const complete = () => fromProfile(SAMPLES[0].profile)
+
+  it('requires every question on an empty form', () => {
+    const errors = validate(emptyForm(), options)
+    expect(Object.keys(errors).sort()).toEqual(
+      [
+        'country',
+        'ed_level',
+        'years_code',
+        'work_exp',
+        'learn_code_ai',
+        'tech.Language',
+        'tech.Database',
+        'tech.Platform',
+        'tech.Webframe',
+        'tech.DevEnvs',
+        'tech.AIModels',
+        'tech.SOTags',
+        'ai.AISelect',
+        'ai.AIAgents',
+        'ai.AIAcc',
+        'ai.AISent',
+      ].sort(),
+    )
+    expect(errors.years_code).toMatch(/^Enter how many years you have been coding/)
+    expect(errors['tech.SOTags']).toMatch(/I don’t use any of these/)
+  })
+
+  it('accepts a fully answered form', () => {
+    expect(validate(complete(), options)).toEqual({})
+  })
+
+  it('counts "I don’t use any" and a "want"-only answer as answering a technology area', () => {
+    const form = complete()
+    form.tech.SOTags = { have: [], want: [], none: true }
+    form.tech.Webframe = { have: [], want: ['React'], none: false }
+    expect(validate(form, options)).toEqual({})
+    form.tech.Webframe = { have: [], want: [], none: false }
+    expect(Object.keys(validate(form, options))).toEqual(['tech.Webframe'])
+  })
+
+  it('requires each AI question and the AI-learning question', () => {
+    const form = complete()
+    form.ai.AIAcc = ''
+    form.learn_code_ai = ''
+    expect(Object.keys(validate(form, options)).sort()).toEqual(['ai.AIAcc', 'learn_code_ai'])
   })
 
   it.each([
@@ -69,34 +116,55 @@ describe('validate', () => {
     ['61', 'Enter a number from 0 to 60.'],
     ['2.5', 'Enter years coding as a whole number of years.'],
     ['abc', 'Enter years coding as a whole number of years.'],
+    ['', 'Enter how many years you have been coding (0 if you are just starting).'],
+    [' ', 'Enter how many years you have been coding (0 if you are just starting).'],
   ])('rejects years coding "%s"', (value, message) => {
-    expect(validate({ ...emptyForm(), years_code: value }, options).years_code).toBe(message)
+    expect(validate({ ...complete(), years_code: value }, options).years_code).toBe(message)
   })
 
-  it.each(['0', '60', '', ' '])('accepts years coding "%s"', (value) => {
-    expect(validate({ ...emptyForm(), years_code: value }, options)).toEqual({})
+  it.each(['0', '60'])('accepts years coding "%s"', (value) => {
+    expect(validate({ ...complete(), years_code: value }, options)).toEqual({})
   })
 
-  it('checks work experience the same way', () => {
-    expect(validate({ ...emptyForm(), work_exp: '99' }, options).work_exp).toBe('Enter a number from 0 to 60.')
+  it('checks work experience the same way, and requires it', () => {
+    expect(validate({ ...complete(), work_exp: '99' }, options).work_exp).toBe('Enter a number from 0 to 60.')
+    expect(validate({ ...complete(), work_exp: '' }, options).work_exp).toMatch(/^Enter your years of professional work/)
+    expect(validate({ ...complete(), work_exp: '0' }, options)).toEqual({})
   })
 
-  it('rejects a country that is not in the list', () => {
-    expect(validate({ ...emptyForm(), country: 'Atlantis' }, options).country).toBe('Choose a country from the list.')
-    expect(validate({ ...emptyForm(), country: 'Sri Lanka' }, options)).toEqual({})
+  it('requires a country from the list and an education level', () => {
+    expect(validate({ ...complete(), country: 'Atlantis' }, options).country).toBe('Choose a country from the list.')
+    expect(validate({ ...complete(), country: null }, options).country).toBe('Choose the country you live in.')
+    expect(validate({ ...complete(), ed_level: '' }, options).ed_level).toBe('Choose your highest level of education.')
   })
 
   it('rejects ticking 90% or more of a technology list, like the API', () => {
     const langs = options.tech.Language // 42 options -> 38 is the first rejected count
-    const form = emptyForm()
+    const form = complete()
     form.tech.Language.have = langs.slice(0, 37)
     expect(validate(form, options)).toEqual({})
     form.tech.Language.have = langs.slice(0, 38)
     expect(validate(form, options)['tech.Language']).toMatch(/^You selected 38 of 42\./)
   })
 
-  it('passes every built-in sample', () => {
+  it('passes every built-in sample: each one answers every question', () => {
     for (const s of SAMPLES) expect(validate(fromProfile(s.profile), options), s.id).toEqual({})
+  })
+})
+
+describe('errorsBefore / refreshErrors', () => {
+  it('keeps only the errors of the steps before the target', () => {
+    const errors = validate(emptyForm(), options)
+    expect(Object.keys(errorsBefore(errors, 1)).sort()).toEqual(['country', 'ed_level', 'work_exp', 'years_code'])
+    expect(Object.keys(errorsBefore(errors, 2)).every((k) => stepOf(k) < 2)).toBe(true)
+    expect(Object.keys(errorsBefore(errors, 2))).toContain('tech.SOTags')
+    expect(errorsBefore(errors, 0)).toEqual({})
+  })
+
+  it('drops answered questions, updates wrong ones and adds nothing new', () => {
+    const shown = { country: 'Choose the country you live in.', years_code: 'Enter how many…' }
+    const form = { ...emptyForm(), country: 'Sri Lanka', years_code: '99' }
+    expect(refreshErrors(shown, form, options)).toEqual({ years_code: 'Enter a number from 0 to 60.' })
   })
 })
 

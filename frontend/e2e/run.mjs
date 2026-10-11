@@ -284,17 +284,25 @@ await testCase('E2E-09', 'Printing from dark mode prints in light colours withou
   assert(await isDark(), 'dark mode not restored after printing')
 })
 
-await testCase('E2E-10', 'Client validation stops an out-of-range answer before calling the API', async () => {
+await testCase('E2E-10', 'Client validation: every question is required, and out-of-range answers stop before the API', async () => {
   await fresh()
   let calls = 0
   const count = (r) => r.url().endsWith('/api/predict') && calls++
   page.on('request', count)
-  await typeInto(YEARS_CODE, '99')
+  // an empty form: Next stays on "About you" and asks for each unanswered question
   await click('Next')
+  await waitText('Choose the country you live in.')
+  assert(await hasText('Choose your highest level of education.'), 'education not required')
+  assert(await hasText('Please complete the highlighted 4 questions'), 'no summary message')
+  const submit = await page.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Get recommendations'))
+  assert(!submit, 'Get recommendations offered before every question is answered')
+  // a complete example with one value out of range
+  await click('Sri Lankan CS undergrad')
+  await typeInto(YEARS_CODE, '99')
   await click('Get recommendations')
   page.off('request', count)
   await waitText('Enter a number from 0 to 60.')
-  assert(await hasText('Please fix the highlighted answer'), 'no summary message')
+  assert(await hasText('Please complete the highlighted question'), 'no summary message')
   assert(await hasText('About you'), 'did not return to the step with the error')
   assert(calls === 0, `API was called ${calls} times`)
   await shot('09-validation-client', false)
@@ -314,6 +322,7 @@ await testCase('E2E-11', 'A 422 from the API is shown on the field it names', as
   page.on('request', tamper)
   expectingErrors = true
   try {
+    await click('Sri Lankan CS undergrad') // a complete profile: the client lets it through
     await click('Get recommendations')
     await waitText('Some answers are not valid')
     assert(await hasText('Input should be greater than or equal to 0'), 'years error not on the field')

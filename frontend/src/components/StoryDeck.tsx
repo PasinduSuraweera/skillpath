@@ -57,7 +57,7 @@ export default function StoryDeck({ roles, families, ref }: { roles: number; fam
       chapter: 'Discover yourself',
       tone: 'indigo',
       title: 'Tell SkillPath how you work',
-      body: 'Three short steps: your background, the technologies you use and want to learn, and how you work with AI. Every question is optional.',
+      body: 'Three short steps: your background, the technologies you use and want to learn, and how you work with AI. Answer every question and your recommendations follow.',
       visual: <StepsVisual />,
     },
     {

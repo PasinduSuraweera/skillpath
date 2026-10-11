@@ -59,6 +59,9 @@ export default function ProfileWorkspace({ ref, ...props }: Props) {
   const questions = progress.reduce((n, p) => n + p.total, 0)
   const technologies = Object.values(props.form.tech).reduce((n, t) => n + t.have.length + t.want.length, 0)
   const last = STEPS.length - 1
+  // every question is required: results are asked for at the end, or from any step once all are answered
+  // (an example loaded, or answers changed after seeing results)
+  const canSubmit = step === last || answered === questions
 
   // Coming up from below the hero, the glass settles into place: it rises the last few px as
   // its top travels from the bottom of the window to just past the middle. Movement only (a
@@ -161,7 +164,7 @@ export default function ProfileWorkspace({ ref, ...props }: Props) {
           <Stack direction="row" useFlexGap sx={{ ml: 'auto', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             {step < last && (
               <Button
-                variant="outlined"
+                variant={canSubmit ? 'outlined' : 'contained'}
                 endIcon={<ArrowForward />}
                 disabled={busy}
                 onClick={() => onGo(step + 1)}
@@ -170,15 +173,17 @@ export default function ProfileWorkspace({ ref, ...props }: Props) {
                 Next
               </Button>
             )}
-            <Button
-              variant="contained"
-              startIcon={busy ? <CircularProgress size={18} color="inherit" /> : <AutoAwesome />}
-              disabled={busy}
-              onClick={props.onSubmit}
-              sx={{ '& .MuiButton-startIcon': { display: { xs: 'none', sm: 'inherit' } } }}
-            >
-              Get recommendations
-            </Button>
+            {canSubmit && (
+              <Button
+                variant="contained"
+                startIcon={busy ? <CircularProgress size={18} color="inherit" /> : <AutoAwesome />}
+                disabled={busy}
+                onClick={props.onSubmit}
+                sx={{ '& .MuiButton-startIcon': { display: { xs: 'none', sm: 'inherit' } } }}
+              >
+                Get recommendations
+              </Button>
+            )}
           </Stack>
         </Box>
       </Box>
